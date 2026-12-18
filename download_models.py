@@ -8,12 +8,6 @@ from huggingface_hub import hf_hub_download
 
 from app import config
 
-MODELS = [
-    ("leejet/Z-Image-Turbo-GGUF", "z_image_turbo-Q4_K.gguf", config.DIFFUSION_MODEL),
-    ("unsloth/Qwen3-4B-GGUF", "Qwen3-4B-Q4_K_M.gguf", config.TEXT_ENCODER),
-    ("Tongyi-MAI/Z-Image-Turbo", "vae/diffusion_pytorch_model.safetensors", config.VAE),
-]
-
 RUNNER_PAGE = "https://github.com/leejet/stable-diffusion.cpp/releases"
 RUNNER_URL = f"{RUNNER_PAGE}/download/master-1257-9496c7b"
 RUNNER_FILES = [
@@ -23,13 +17,13 @@ RUNNER_FILES = [
 
 
 def download_models():
-    for repo, filename, target in MODELS:
-        if target.exists():
-            print(f"{target.name} is already there")
+    for url in (config.MODEL_URL, config.TEXT_ENCODER_URL, config.VAE_URL):
+        repo, revision, filename = config.parse_url(url)
+        if config.local_path(url).exists():
+            print(f"{filename} is already there")
             continue
-        print(f"Downloading {target.name}")
-        path = Path(hf_hub_download(repo, filename, local_dir=config.MODELS))
-        path.replace(target)
+        print(f"Downloading {filename}")
+        hf_hub_download(repo, filename, revision=revision, local_dir=config.MODELS / repo)
 
 
 def download_runner():

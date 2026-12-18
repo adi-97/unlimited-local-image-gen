@@ -48,9 +48,23 @@ The API docs are at http://127.0.0.1:8000/docs.
 
 Every request uses a new random seed, so the same prompt gives you a different picture each time. Requests run one at a time because the graphics card can only handle one.
 
+## Using another model
+
+Z-Image-Turbo is the default and the one I've tested. To try another, copy the link to its file on Hugging Face and set it before downloading and starting the app:
+
+```powershell
+$env:MODEL_URL = "https://huggingface.co/OWNER/REPO/blob/main/model.gguf"
+python download_models.py
+uvicorn app.main:app
+```
+
+That's enough for other versions of Z-Image-Turbo. A different kind of model usually needs its own text encoder, VAE and settings too, which you can set with `TEXT_ENCODER_URL`, `VAE_URL`, `STEPS` and `CFG_SCALE`. It has to be a model that stable-diffusion.cpp supports.
+
+These only last until you close the terminal. To go back sooner, run `Remove-Item Env:MODEL_URL`, and the same for any others you set.
+
 ## Changing things
 
-Image size, number of steps and model paths are in `app/config.py`. Keep the width and height multiples of 16.
+Image size and the defaults are in `app/config.py`. Keep the width and height multiples of 16.
 
 There's no login, so think twice before opening it up to the internet.
 
