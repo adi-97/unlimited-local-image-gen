@@ -1,6 +1,8 @@
-# image-gen
+# unlimited-local-image-gen
 
-Type a prompt, get an image. It runs [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) on your own computer behind a small FastAPI app, so there's no API key and nothing to pay per image.
+Generate as many images as you want, for free, on your own computer. Type a prompt and you get an image. There's no API key, no sign-up and no limit on how many you make.
+
+It runs [Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo), an open model, behind a small FastAPI app with a web page.
 
 I built it for my laptop, which has an RTX 3050 with 4 GB of memory. A 768×1360 image takes about a minute there.
 
@@ -15,11 +17,13 @@ The original is meant for graphics cards with 16 GB of memory. This project uses
 You need Python 3.9+, an NVIDIA card and around 9 GB of free space. I've only run this on Windows.
 
 ```sh
+git clone https://github.com/adi-97/unlimited-local-image-gen.git
+cd unlimited-local-image-gen
 pip install -r requirements.txt
 python download_models.py
 ```
 
-The second command gets about 6 GB of models from Hugging Face, plus [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), which runs them. You only need to do this once. If it stops halfway, run it again and it skips the files you already have.
+The last command gets about 6 GB of models from Hugging Face, plus [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), which runs them. You only need to do this once. If it stops halfway, run it again and it skips the files you already have.
 
 ## Run it
 
