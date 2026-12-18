@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>image-gen</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --text: #2b1a00; --muted: #6b5226; --line: rgba(90, 55, 0, .22); --panel: rgba(255, 252, 242, .86); --accent: #2b1a00; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--text); background: linear-gradient(125deg, #fffefa, #fff8e1, #fff0c2, #fde7a6, #fffaea) fixed; background-size: 220% 220%; animation: drift 24s ease-in-out infinite alternate; overflow-x: hidden; }
+  @keyframes drift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+
+  main { max-width: 1200px; min-height: 100vh; margin: 0 auto; padding: 40px 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 72px; align-items: center; }
+
+  h1 { margin: 0 0 32px; max-width: 11ch; font: 400 clamp(44px, 6vw, 84px)/1 Georgia, "Times New Roman", serif; letter-spacing: -.03em; text-wrap: balance; }
+
+  .composer { max-width: 580px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; backdrop-filter: blur(24px); transition: border-color .2s, box-shadow .2s; }
+  .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(43, 26, 0, .14); }
+  textarea { display: block; width: 100%; min-height: 124px; max-height: 300px; padding: 14px 16px; font: inherit; font-size: 18px; color: inherit; background: none; border: 0; outline: 0; resize: none; field-sizing: content; }
+  textarea::placeholder { color: var(--muted); opacity: 1; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-left: 16px; }
+  #status { margin: 0; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #status.error { color: #a80c22; }
+
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  #button { flex: none; padding: 13px 26px; font-weight: 650; color: #ffe9a8; background: var(--accent); border: 0; border-radius: 17px; transition: transform .15s, background .15s; }
+  #button:hover:enabled { background: #4a2f05; transform: translateY(-1px); }
+  #button:active:enabled { transform: scale(.97); }
+  #button:disabled { color: var(--text); background: #efd48a; cursor: wait; }
+
+  #ideas { display: flex; flex-wrap: wrap; gap: 8px; max-width: 580px; margin-top: 18px; }
+  #ideas button { padding: 8px 14px; font-size: 14px; background: rgba(255, 252, 242, .6); border: 1px solid var(--line); border-radius: 999px; transition: background .15s; }
+  #ideas button:hover { background: #fffcf2; }
+
+  #frame { position: relative; height: min(80vh, 760px); aspect-ratio: 768 / 1360; overflow: hidden; background: #1d1206; border-radius: 26px; box-shadow: 0 36px 90px rgba(110, 62, 0, .42), 0 0 0 6px rgba(255, 252, 242, .75); }
+  #frame canvas, #frame img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #paint { filter: blur(26px) saturate(1.25); transform: scale(1.15); }
+  #image { object-fit: cover; }
+  #image.reveal { animation: reveal 1.6s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes reveal { from { opacity: 0; filter: blur(40px) saturate(1.8); transform: scale(1.12); } }
+  #save { position: absolute; right: 14px; bottom: 14px; padding: 10px 18px; font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; background: rgba(255, 252, 242, .9); border-radius: 999px; backdrop-filter: blur(12px); }
+  #save:hover { background: #fff; }
+
+  #history { display: flex; gap: 10px; max-width: 580px; margin-top: 36px; padding: 5px; overflow-x: auto; }
+  #history button { flex: none; width: 56px; height: 99px; padding: 0; overflow: hidden; background: none; border: 0; border-radius: 12px; opacity: .75; transition: opacity .2s, transform .2s; }
+  #history button:hover { opacity: 1; transform: translateY(-3px); }
+  #history button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+  #history img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 32px 18px; }
+    h1 { margin-bottom: 24px; }
+    #frame { width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>What do you want to see?</h1>
+    <form id="form" class="composer">
+      <textarea id="prompt" maxlength="4000" required aria-label="Describe your image" placeholder="Describe the scene, the light and the style"></textarea>
+      <div class="bar">
+        <p id="status" role="status">Ctrl + Enter to generate</p>
+        <button id="button">Generate</button>
+      </div>
+    </form>
+    <div id="ideas"></div>
+    <div id="history" hidden></div>
+  </section>
+  <div id="frame">
+    <canvas id="paint" width="96" height="170" aria-hidden="true"></canvas>
+    <img id="image" alt="" hidden>
+    <a id="save" download="image.png" hidden>Download</a>
+  </div>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ideas = {
+    "Fishing boat": "A red fishing boat on an empty beach at golden hour, long shadows on the sand, thick oil painting",
+    "Night market": "A rainy night market in Chennai, paper lanterns reflected in the puddles, a tea seller pouring chai, cinematic photo",
+    "Paper city": "A tiny city made entirely of folded paper, soft studio light, pastel colours, macro photo",
+    "Moon library": "A quiet library on the moon, tall arched windows looking out at the Earth, warm reading lamps, gouache illustration"
+  };
+  const colours = ["#8a5a08", "#6e2f0c", "#3a220a", "#5a0f16", "#a8720f", "#2a1808"];
+  const paint = $("paint").getContext("2d");
+  let images = [];
+  let busy = false;
+  let clock = 0;
+  let last = 0;
+
+  function drawPaint() {
+    const { width, height } = $("paint");
+    paint.fillStyle = "#1d1206";
+    paint.fillRect(0, 0, width, height);
+    colours.forEach((colour, i) => {
+      const x = width * (.5 + .42 * Math.sin(clock * (.31 + i * .05) + i * 2.1));
+      const y = height * (.5 + .44 * Math.cos(clock * (.23 + i * .04) + i * 1.7));
+      const r = width * (.42 + .12 * Math.sin(clock * .5 + i));
+      const blob = paint.createRadialGradient(x, y, 0, x, y, r);
+      blob.addColorStop(0, colour);
+      blob.addColorStop(1, colour + "00");
+      paint.fillStyle = blob;
+      paint.fillRect(0, 0, width, height);
+    });
+  }
+
+  function animate(now) {
+    const step = Math.min((now - last) / 1000, .1);
+    last = now;
+    clock += step * (busy ? 2.4 : .5);
+    if ($("image").hidden) drawPaint();
+    if (!still) requestAnimationFrame(animate);
+  }
+
+  function setStatus(text, error = false) {
+    $("status").textContent = text;
+    $("status").className = error ? "error" : "";
+  }
+
+  async function show(item) {
+    $("image").src = item.url;
+    $("image").alt = item.prompt;
+    await $("image").decode().catch(() => {});
+    $("image").hidden = false;
+    $("image").classList.remove("reveal");
+    void $("image").offsetWidth;
+    $("image").classList.add("reveal");
+    $("save").href = item.url;
+    $("save").hidden = false;
+    $("history").hidden = images.length < 2;
+    $("history").replaceChildren(...images.map(entry => {
+      const button = document.createElement("button");
+      const thumb = new Image();
+      button.type = "button";
+      button.title = entry.prompt;
+      button.setAttribute("aria-label", `Show: ${entry.prompt}`);
+      button.setAttribute("aria-pressed", entry === item);
+      button.onclick = () => {
+        if (busy) return;
+        $("prompt").value = entry.prompt;
+        show(entry);
+      };
+      thumb.src = entry.url;
+      thumb.alt = "";
+      button.append(thumb);
+      return button;
+    }));
+  }
+
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const prompt = $("prompt").value.trim();
+    if (!prompt || busy) return;
+
+    const started = Date.now();
+    const seconds = () => Math.round((Date.now() - started) / 1000);
+    const previous = $("image").hidden;
+    busy = true;
+    $("button").disabled = true;
+    $("button").textContent = "Painting";
+    $("image").hidden = $("save").hidden = true;
+    setStatus("This takes about a minute");
+    const timer = setInterval(() => setStatus(`${seconds()}s of about a minute`), 1000);
+
+    try {
+      const response = await fetch("/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+      if (!response.ok) {
+        const { detail } = await response.json().catch(() => ({}));
+        throw new Error(typeof detail === "string" ? detail : "Something went wrong");
+      }
+      const item = { prompt, url: URL.createObjectURL(await response.blob()) };
+      images = [item, ...images];
+      images.splice(12).forEach(old => URL.revokeObjectURL(old.url));
+      clearInterval(timer);
+      await show(item);
+      setStatus(`Done in ${seconds()}s`);
+    } catch (error) {
+      $("image").hidden = $("save").hidden = previous;
+      setStatus(error instanceof TypeError ? "Can't reach the server. Is it still running?" : error.message, true);
+    } finally {
+      clearInterval(timer);
+      busy = false;
+      $("button").disabled = false;
+      $("button").textContent = "Generate";
+    }
+  });
+
+  $("prompt").addEventListener("keydown", event => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      $("form").requestSubmit();
+    }
+  });
+
+  for (const [name, text] of Object.entries(ideas)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = name;
+    button.onclick = () => {
+      $("prompt").value = text;
+      $("prompt").focus();
+    };
+    $("ideas").append(button);
+  }
+
+  requestAnimationFrame(animate);
+</script>
+</body>
+</html>

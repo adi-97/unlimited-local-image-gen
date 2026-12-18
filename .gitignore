@@ -1,0 +1,4 @@
+models/
+bin/
+.venv/
+__pycache__/
