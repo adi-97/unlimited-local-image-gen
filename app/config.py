@@ -13,7 +13,7 @@ VAE_URL = os.environ.get("VAE_URL", f"{HF}/Tongyi-MAI/Z-Image-Turbo/resolve/main
 
 WIDTH = 768
 HEIGHT = 1360
-STEPS = int(os.environ.get("STEPS", 9))
+STEPS = int(os.environ.get("STEPS", 8))
 CFG_SCALE = float(os.environ.get("CFG_SCALE", 1.0))
 
 

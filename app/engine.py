@@ -37,8 +37,10 @@ class ImageEngine:
             "--llm", str(config.TEXT_ENCODER),
             "--vae", str(config.VAE),
             "--offload-to-cpu",
-            "--diffusion-fa",
+            "--attn-type", "off,diffusion=flash",
             "--vae-tiling",
+            "--vae-tile-size", "512x512",
+            "--vae-tile-overlap", "0.25",
         ], cwd=config.BIN)
 
         try:
